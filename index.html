@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FunPaySoft Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-wrap">
+    <!-- Верхняя шапка -->
+    <header class="app-header">
+      <div class="brand-row">
+        <div class="logo">FP</div>
+        <div>
+          <div class="title">FunPaySoft</div>
+          <div class="subtitle" id="hdr-account">Подключение...</div>
+        </div>
+      </div>
+      <div class="hdr-right">
+        <span class="pc-pill" id="hdr-pc-status">● ПК офлайн</span>
+        <button type="button" class="icon-btn" id="btn-refresh" title="Обновить данные">🔄</button>
+      </div>
+    </header>
+
+    <!-- Баннер настройки, если приложение открыто без #gist=...&token=... -->
+    <section class="card hidden" id="setup-card">
+      <div class="card-title">Подключение к GitHub Gist Bridge</div>
+      <p class="muted">Откройте Mini App через кнопку в Telegram-боте или укажите параметры вручную:</p>
+      <input type="text" id="cfg-gist-id" placeholder="Gist ID" />
+      <input type="password" id="cfg-gh-token" placeholder="GitHub Token (gist)" />
+      <button type="button" class="btn-primary" id="btn-save-cfg">Подключить</button>
+    </section>
+
+    <!-- Контент экранов -->
+    <main class="screens">
+      <!-- 1. Дашборд -->
+      <section class="screen is-active" id="scr-dashboard">
+        <div class="balance-card">
+          <div>
+            <div class="b-label">Доступный баланс</div>
+            <div class="b-value" id="bal-available">0 ₽</div>
+          </div>
+          <div class="b-hold">
+            <div class="b-label">В холде</div>
+            <div class="b-hold-val" id="bal-hold">0 ₽</div>
+          </div>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi-mini">
+            <div class="km-lbl">Сегодня</div>
+            <div class="km-val" id="m-today">0 ₽</div>
+            <div class="km-sub" id="m-today-cnt">0 зак.</div>
+          </div>
+          <div class="kpi-mini">
+            <div class="km-lbl">7 дней</div>
+            <div class="km-val" id="m-week">0 ₽</div>
+            <div class="km-sub" id="m-week-cnt">0 зак.</div>
+          </div>
+          <div class="kpi-mini">
+            <div class="km-lbl">30 дней</div>
+            <div class="km-val" id="m-month">0 ₽</div>
+            <div class="km-sub" id="m-month-cnt">0 зак.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Продажи за последние 7 дней</div>
+          <canvas id="sales-chart" height="150"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Управление модулями на ПК</div>
+          <div class="switch-list" id="modules-switch-list"></div>
+        </div>
+      </section>
+
+      <!-- 2. Заказы -->
+      <section class="screen" id="scr-orders">
+        <div class="seg-tabs">
+          <button type="button" class="seg-btn is-active" data-ord-tab="active">Активные</button>
+          <button type="button" class="seg-btn" data-ord-tab="closed">Завершённые</button>
+        </div>
+        <input type="search" id="orders-search" placeholder="Поиск по номеру, лоту или покупателю..." />
+        <div id="orders-list" class="cards-stack"></div>
+      </section>
+
+      <!-- 3. Чаты -->
+      <section class="screen" id="scr-chats">
+        <div id="chats-list-view" class="cards-stack"></div>
+        <div id="chat-dialog-view" class="hidden">
+          <div class="dialog-head">
+            <button type="button" class="btn-ghost" id="btn-chat-back">⬅️ Назад</button>
+            <b id="dialog-username">Диалог</b>
+          </div>
+          <div class="card" id="dialog-preview"></div>
+          <div class="reply-box">
+            <textarea id="dialog-reply-input" rows="2" placeholder="Напишите ответ покупателю..."></textarea>
+            <button type="button" class="btn-primary" id="btn-dialog-send">Отправить от имени FunPay</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Лоты и склад -->
+      <section class="screen" id="scr-lots">
+        <div class="card">
+          <div class="row-between">
+            <div class="card-title">Разделы и автоподнятие</div>
+            <button type="button" class="btn-primary btn-sm" id="btn-mini-bump">🚀 Поднять сейчас</button>
+          </div>
+          <div id="mini-cats-list" class="cards-stack"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Склад автовыдачи</div>
+          <div id="mini-stock-list" class="cards-stack"></div>
+          <div class="add-stock-form">
+            <select id="mini-stock-select"></select>
+            <textarea id="mini-stock-lines" rows="3" placeholder="Вставьте новые ключи / аккаунты (1 строка = 1 товар)"></textarea>
+            <button type="button" class="btn-primary" id="btn-mini-add-stock">➕ Добавить на склад</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Аналитика -->
+      <section class="screen" id="scr-analytics">
+        <div class="card">
+          <div class="card-title">Топ прибыльных лотов</div>
+          <div id="analytics-top-lots" class="cards-stack"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Активность продаж по часам суток</div>
+          <canvas id="hourly-chart" height="140"></canvas>
+          <div class="muted mt-8" id="analytics-extra"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Нижняя панель навигации -->
+    <nav class="bottom-nav" id="bottom-nav">
+      <button type="button" class="bnav-btn is-active" data-scr="dashboard"><span>📊</span><small>Главная</small></button>
+      <button type="button" class="bnav-btn" data-scr="orders"><span>🛒</span><small>Заказы</small></button>
+      <button type="button" class="bnav-btn" data-scr="chats"><span>💬</span><small>Чаты</small></button>
+      <button type="button" class="bnav-btn" data-scr="lots"><span>📦</span><small>Лоты</small></button>
+      <button type="button" class="bnav-btn" data-scr="analytics"><span>📈</span><small>Аналитика</small></button>
+    </nav>
+  </div>
+
+  <div class="toast hidden" id="mini-toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
